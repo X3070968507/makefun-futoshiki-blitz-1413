@@ -100,15 +100,28 @@ def search(dom, peers, lt, gt, full):
     return None
 
 
+_PEERS = {}
+
+
+def peers_for(n):
+    """Row/column peer lists depend only on N; batches repeat sizes,
+    so build them once per size instead of once per puzzle."""
+    peers = _PEERS.get(n)
+    if peers is None:
+        peers = []
+        for r in range(n):
+            for c in range(n):
+                ps = [r * n + cc for cc in range(n) if cc != c]
+                ps += [rr * n + c for rr in range(n) if rr != r]
+                peers.append(ps)
+        _PEERS[n] = peers
+    return peers
+
+
 def solve_puzzle(n, givens, ineq):
     cells = n * n
     full = (1 << n) - 1
-    peers = []
-    for r in range(n):
-        for c in range(n):
-            ps = [r * n + cc for cc in range(n) if cc != c]
-            ps += [rr * n + c for rr in range(n) if rr != r]
-            peers.append(ps)
+    peers = peers_for(n)
     lt = [[] for _ in range(cells)]  # lt[x]: cells that must exceed x
     gt = [[] for _ in range(cells)]  # gt[x]: cells that must be below x
     for a, b in ineq:
