@@ -128,10 +128,25 @@ def solve_puzzle(n, givens, ineq):
         lt[a].append(b)
         gt[b].append(a)
     dom = [full] * cells
+    # Seed propagation only with cells that can push something out:
+    # givens (singletons) and inequality endpoints (bounds).  A plain
+    # empty cell with a full domain propagates nothing until some
+    # other cell shrinks it, at which point it is queued anyway.
+    seed = []
+    seen = bytearray(cells)
     for i, v in enumerate(givens):
         if v:
             dom[i] = 1 << (v - 1)
-    if not propagate(dom, peers, lt, gt, full, list(range(cells))):
+            seed.append(i)
+            seen[i] = 1
+    for a, b in ineq:
+        if not seen[a]:
+            seen[a] = 1
+            seed.append(a)
+        if not seen[b]:
+            seen[b] = 1
+            seed.append(b)
+    if not propagate(dom, peers, lt, gt, full, seed):
         raise ValueError("unsatisfiable puzzle")
     dom = search(dom, peers, lt, gt, full)
     if dom is None:
